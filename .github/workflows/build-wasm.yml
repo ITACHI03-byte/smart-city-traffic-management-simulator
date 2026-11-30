@@ -1,0 +1,41 @@
+name: Build Raylib WebAssembly
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'Smart_City_Traffic_Simulator(2).c'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Download and build Raylib for Web
+        run: |
+          git clone --depth 1 https://github.com/raysan5/raylib.git
+          cd raylib/src
+          emcc -c rcore.c rshapes.c rtextures.c rtext.c rmodels.c utils.c raudio.c -Os -Wall -DPLATFORM_WEB -DGRAPHICS_API_OPENGL_ES2
+          emar rcs libraylib.a rcore.o rshapes.o rtextures.o rtext.o rmodels.o utils.o raudio.o
+
+      - name: Compile Simulator to WebAssembly
+        run: |
+          emcc "Smart_City_Traffic_Simulator(2).c" -o index.html -Os -Wall -Iraylib/src -Lraylib/src -lraylib -s USE_GLFW=3 -s ASYNCIFY --shell-file raylib/src/minshell.html
+
+      - name: Commit updated WebAssembly files
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add index.html index.js index.wasm
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-build WebAssembly" && git push)
