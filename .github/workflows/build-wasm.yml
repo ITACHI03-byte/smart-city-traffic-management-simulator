@@ -25,9 +25,7 @@ jobs:
       - name: Download and build Raylib for Web
         run: |
           git clone --depth 1 https://github.com/raysan5/raylib.git
-          cd raylib/src
-          emcc -c rcore.c rshapes.c rtextures.c rtext.c rmodels.c utils.c raudio.c -Os -Wall -DPLATFORM_WEB -DGRAPHICS_API_OPENGL_ES2
-          emar rcs libraylib.a rcore.o rshapes.o rtextures.o rtext.o rmodels.o utils.o raudio.o
+          make -C raylib/src PLATFORM=PLATFORM_WEB -B
 
       - name: Compile Simulator to WebAssembly
         run: |
